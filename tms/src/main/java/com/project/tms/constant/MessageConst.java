@@ -4,6 +4,9 @@ public class MessageConst {
 
     public static String ALL_TASK_RETRIEVED = "All tasks retrieved";
     public static String EXCEPTION_ENCOUNTERED = "Exception occurs. Please try again later.";
+    public static String INVALID_CREDENTIALS = "Invalid username or password.";
+    public static String LOGIN_SUCCESSFUL = "Login successful.";
+    public static String UNAUTHORIZED = "Authentication required. Please provide a valid token.";
     public static String EXCHANGE_RATES_RETRIEVED = "Exchange rates retrieved successfully";
     public static String TASK_DELETED_SUCCESSFULLY = "Task deleted successfully.";
     public static String TASK_DELETE_UNSUCCESSFUL = "Task delete unsuccessful.";

@@ -17,6 +17,14 @@ public class ResponseHandler {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    public static ResponseEntity<Object> responseError(String code, String status, String errorCode, HttpStatus httpStatus) {
+        Map<String, Object> response = new HashMap<>();
+        response.put(ResConst.CODE, code);
+        response.put(ResConst.STATUS, status);
+        response.put(ResConst.ERROR_CODE, errorCode);
+        return new ResponseEntity<>(response, httpStatus);
+    }
+
     public static ResponseEntity<Object> responseError(String code, String status, String errorCode) {
         Map<String, Object> response = new HashMap<>();
         response.put(ResConst.CODE, code);

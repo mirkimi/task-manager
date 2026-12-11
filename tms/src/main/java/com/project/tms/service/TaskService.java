@@ -20,7 +20,6 @@ public class TaskService extends BaseService{
     @Autowired
     private TaskRepository taskRepository;
 
-
     @Transactional(readOnly = true)
     public List<TaskEntity> findAll(){
         return taskRepository.findAll();
