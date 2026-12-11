@@ -2,11 +2,62 @@
 	"info": {
 		"_postman_id": "f107f9b8-81f4-4f35-b6f9-bea0bf237340",
 		"name": "task-manager",
-		"description": "This API provides functionality to create, update, delete and view tasks. Other than the basic functionality, this API also provides function to get exchange rate from BNM.",
+		"description": "This API provides functionality to create, update, delete and view tasks. Other than the basic functionality, this API also provides function to get exchange rate from BNM.\n\nAuthentication: run the `login` request first (after setting the `username` and `password` collection variables). It saves the JWT in `token`, and every other request sends it as `Authorization: Bearer {{token}}`.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "34798341"
 	},
 	"item": [
+		{
+			"name": "login",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"// Save the token so every other request sends it as \"Authorization: Bearer {{token}}\".",
+							"pm.test(\"Login succeeded\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"const token = pm.response.json()?.data?.token;",
+							"if (token) {",
+							"    pm.collectionVariables.set(\"token\", token);",
+							"}"
+						]
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"username\": \"{{username}}\",\r\n    \"password\": \"{{password}}\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://localhost:8081/auth/login",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8081",
+					"path": [
+						"auth",
+						"login"
+					]
+				},
+				"description": "Logs in and stores the returned JWT in the collection variable `token`. Set the `username` and `password` collection variables first. Tokens expire after 1 hour; run this again to get a new one."
+			},
+			"response": []
+		},
 		{
 			"name": "getTaskById",
 			"request": {
@@ -40,9 +91,6 @@
 		{
 			"name": "getAllTasks",
 			"request": {
-				"auth": {
-					"type": "noauth"
-				},
 				"method": "GET",
 				"header": [],
 				"url": {
@@ -64,9 +112,6 @@
 		{
 			"name": "getTasks",
 			"request": {
-				"auth": {
-					"type": "noauth"
-				},
 				"method": "GET",
 				"header": [],
 				"url": {
@@ -188,9 +233,6 @@
 		{
 			"name": "getExchangeRate",
 			"request": {
-				"auth": {
-					"type": "noauth"
-				},
 				"method": "GET",
 				"header": [],
 				"url": {
@@ -207,6 +249,33 @@
 				}
 			},
 			"response": []
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "username",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "password",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
 		}
 	]
 }

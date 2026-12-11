@@ -155,7 +155,7 @@ cd tms
 mvn test -Dmaven.test.skip=false
 ```
 
-- `TmsApplicationTests` starts the whole app, so `DB_PASSWORD` and `JWT_SECRET` must be set.
+- `TmsApplicationTests` starts the whole app, so Postgres must be running and `DB_PASSWORD` and `JWT_SECRET` must be set (Hibernate reads the dialect from the database at startup).
 - The other tests (`JwtUtilTest`, `AuthControllerTest`, `RequestResponseLoggingFilterTest`) don't need a database.
 
 ## Improvement areas
