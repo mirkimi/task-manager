@@ -1,6 +1,7 @@
 package com.project.tms.util;
 
 import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
@@ -24,10 +25,23 @@ public class JwtUtil {
     // One key for both signing and verifying, so tokens we issue always verify.
     private SecretKey secretKey;
 
+    private JwtParser parser;
+
     @PostConstruct
     void init() {
         // HS256 needs at least 32 bytes; this fails at startup instead of on the first login.
         secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+
+        // Accept only what we issue: HS256-signed, uncompressed JWS tokens.
+        // Turning off JWE and compression keeps CVE-2026-142242 (unbounded decompression of
+        // compressed JWEs, unfixed in jjwt 0.13.0) and similar decompression bombs unreachable.
+        parser = Jwts.parser()
+                .verifyWith(secretKey)
+                .sig().clear().add(Jwts.SIG.HS256).and()
+                .key().clear().and()
+                .enc().clear().and()
+                .zip().clear().and()
+                .build();
     }
 
     public String generateToken(String username) {
@@ -37,7 +51,9 @@ public class JwtUtil {
                 .subject(username)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(TOKEN_VALIDITY)))
-                .signWith(secretKey)
+                // Fixed algorithm: signWith(key) alone picks HS384/HS512 for longer secrets,
+                // which the parser above would reject.
+                .signWith(secretKey, Jwts.SIG.HS256)
                 .compact();
     }
 
@@ -47,9 +63,7 @@ public class JwtUtil {
      * @throws JwtException if the token is malformed, tampered with or expired
      */
     public String getUsername(String token) {
-        return Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
+        return parser
                 .parseSignedClaims(token)
                 .getPayload()
                 .getSubject();
