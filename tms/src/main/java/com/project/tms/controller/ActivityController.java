@@ -4,7 +4,7 @@ import com.project.tms.constant.MessageConst;
 import com.project.tms.enums.StatusEnum;
 import com.project.tms.handler.ResponseHandler;
 import com.project.tms.request.TaskRequest;
-import com.project.tms.service.ActivityService;
+import com.project.tms.service.ActivityServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,7 +16,7 @@ import java.util.HashMap;
 public class ActivityController extends ResponseHandler {
 
     @Autowired
-    private ActivityService activityService;
+    private ActivityServiceImpl activityService;
 
     @GetMapping("/getAllTasks")
     public ResponseEntity<Object> getAllTasks(){

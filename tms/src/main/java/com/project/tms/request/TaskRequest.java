@@ -1,59 +1,28 @@
 package com.project.tms.request;
 
+import com.project.tms.constant.ValidationConst;
+import jakarta.validation.constraints.NotBlank;
+import lombok.Data;
+
+@Data
 public class TaskRequest {
 
+    @NotBlank(message = ValidationConst.ID_IS_REQUIRED)
     private Long id;
+
+    @NotBlank(message = ValidationConst.TITLE_IS_REQUIRED)
     private String title;
+
+    @NotBlank(message = ValidationConst.DESC_IS_REQUIRED)
     private String description;
+
+    @NotBlank(message = ValidationConst.STATUS_IS_REQUIRED)
     private String status;
+
+    @NotBlank(message = ValidationConst.STARTDATE_IS_REQUIRED)
     private String startDate;
+
+    @NotBlank(message = ValidationConst.ENDDATE_IS_REQUIRED)
     private String endDate;
 
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public String getTitle() {
-        return title;
-    }
-
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getStartDate() {
-        return startDate;
-    }
-
-    public void setStartDate(String startDate) {
-        this.startDate = startDate;
-    }
-
-    public String getEndDate() {
-        return endDate;
-    }
-
-    public void setEndDate(String endDate) {
-        this.endDate = endDate;
-    }
 }

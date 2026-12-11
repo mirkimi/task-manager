@@ -1,4 +1,4 @@
-USE [TESTDB]
+USE [MYDB]
 GO
 
 /****** Object:  Table [dbo].[tms_tasks]    Script Date: 1/12/2025 2:45:17 AM ******/
