@@ -71,6 +71,9 @@ Check these in `tms/src/main/resources/application.properties` for your machine:
 
 - `spring.datasource.url` and `spring.datasource.username`, if your database or user differs
 - `logging.application-log.file.location` and `logging.req-res-log.file.location`, the folders for the application log and the request/response log
+- `cors.allowed-origins`: the web UI origins allowed to call the API from a browser. Set it with `CORS_ALLOWED_ORIGINS` (comma-separated). It defaults to `http://localhost:5173,http://localhost:4173`, the UI's dev and preview servers.
+
+The web UI is a separate project, `task-manager-ui`, next to this repository. It runs on its own server, so it stays up when the backend is down. See its README.
 
 ## Running
 
@@ -83,10 +86,37 @@ The API listens on `http://localhost:8081`.
 
 ## Authentication
 
-1. Log in with a username and password to get a token.
-2. Send the token on every `/api/**` request as `Authorization: Bearer <token>`.
+1. Register a user, if you don't have one yet.
+2. Log in with the username and password to get a token.
+3. Send the token on every `/api/**` request as `Authorization: Bearer <token>`.
 
 Tokens are valid for **1 hour**. After that, log in again.
+
+### Register
+
+```bash
+curl -X POST http://localhost:8081/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"username": "<username>", "password": "<password>"}'
+```
+
+- Username: 3 to 50 characters; letters, digits, `.`, `_` and `-` only.
+- Password: 8 to 72 characters. BCrypt uses at most 72 bytes, so longer passwords are refused rather than silently cut.
+- Every new user gets the role `USER`. A `role` field in the request is ignored.
+- The password is stored as a BCrypt hash. Registering doesn't log you in; call `/auth/login` next.
+
+Response (`201 Created`):
+
+```json
+{
+  "code": "0",
+  "status": "success",
+  "data": {
+    "username": "<username>",
+    "message": "Registration successful. Please log in."
+  }
+}
+```
 
 ### Log in
 
@@ -122,7 +152,10 @@ curl http://localhost:8081/api/tasks/getAllTasks \
 
 | Situation | HTTP status | `errorCode` |
 |---|---|---|
-| Login without username or password | 400 | `Username is required` / `Password is required` |
+| Login or register without username or password | 400 | `Username is required` / `Password is required` |
+| Register with a username or password that breaks the rules above | 400 | The rule that failed, e.g. `Password must be 8 to 72 characters` |
+| Register with a username that is taken | 409 | `Username is already taken.` |
+| Request body missing or not valid JSON | 400 | `Request body is missing or is not valid JSON.` |
 | Wrong username or password | 401 | `Invalid username or password.` |
 | `/api/**` with no token, or an expired or invalid one | 401 | `Authentication required. Please provide a valid token.` |
 
@@ -130,6 +163,7 @@ curl http://localhost:8081/api/tasks/getAllTasks \
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
+| POST | `/auth/register` | No | Create a user with role `USER` |
 | POST | `/auth/login` | No | Exchange username and password for a JWT |
 | GET | `/api/tasks/getAllTasks` | Yes | Retrieve all tasks |
 | GET | `/api/tasks/getTasks?page=0&size=10` | Yes | Retrieve tasks with pagination |
@@ -139,7 +173,7 @@ curl http://localhost:8081/api/tasks/getAllTasks \
 | DELETE | `/api/tasks/deleteTask` | Yes | Delete the task with the `id` in the request body |
 | GET | `/api/getExchangeRate` | Yes | Exchange rates from Bank Negara Malaysia's public API |
 
-`task-manager.postman_collection.json` contains sample requests for the task and exchange-rate endpoints. Add an `Authorization: Bearer <token>` header to them, using a token from `/auth/login`.
+`task-manager.postman_collection.json` has a request for every endpoint. Set the `username` and `password` collection variables, run `register` once, then `login`. `login` saves the token, and the other requests send it automatically.
 
 ## Logging
 
@@ -150,16 +184,16 @@ curl http://localhost:8081/api/tasks/getAllTasks \
 
 Tests are skipped by default (`maven.test.skip` is `true` in `pom.xml`). To run them:
 
-```bashc
+```bash
 cd tms
 mvn test -Dmaven.test.skip=false
 ```
 
 - `TmsApplicationTests` starts the whole app, so Postgres must be running and `DB_PASSWORD` and `JWT_SECRET` must be set (Hibernate reads the dialect from the database at startup).
-- The other tests (`JwtUtilTest`, `AuthControllerTest`, `RequestResponseLoggingFilterTest`) don't need a database.
+- The other tests (`JwtUtilTest`, `AuthControllerTest`, `AuthServiceImplTest`, `RequestResponseLoggingFilterTest`) don't need a database.
 
 ## Improvement areas
 
-1. **User management:** there is no endpoint to register users or change passwords yet. Add users directly to `tms_users`, with a BCrypt hash in the `password` column.
+1. **User management:** registration is open to anyone who can reach the API, and there is no rate limit on it. There is no endpoint to change a password or delete a user yet.
 2. **HTTPS:** the API runs over plain HTTP, since no SSL certificate is configured. Put it behind TLS before using it outside your machine, because passwords and tokens travel in every request.
 3. **Roles:** every authenticated user can reach every endpoint. The `role` column exists but isn't checked yet.

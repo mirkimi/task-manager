@@ -1,7 +1,11 @@
 package com.project.tms.controller;
 
 import com.project.tms.config.SecurityConfig;
+import com.project.tms.constant.MessageConst;
+import com.project.tms.constant.ValidationConst;
+import com.project.tms.exception.UsernameAlreadyExistsException;
 import com.project.tms.request.AuthRequest;
+import com.project.tms.request.RegisterRequest;
 import com.project.tms.service.ActivityServiceImpl;
 import com.project.tms.service.AuthService;
 import com.project.tms.util.JwtUtil;
@@ -20,9 +24,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.HashMap;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -70,7 +79,97 @@ class AuthControllerTest {
     @Test
     void loginWithMissingPasswordReturns400() throws Exception {
         mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"alice\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value("failed"))
+                .andExpect(jsonPath("$.errorCode").value(ValidationConst.PASSWORD_IS_REQUIRED));
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void malformedJsonReturns400() throws Exception {
+        mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content("{\"username\":"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value("failed"))
+                .andExpect(jsonPath("$.errorCode").value(MessageConst.INVALID_REQUEST_BODY));
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void missingBodyReturns400() throws Exception {
+        mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value(MessageConst.INVALID_REQUEST_BODY));
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void registerWithValidRequestReturns201() throws Exception {
+        mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"bob\",\"password\":\"longenough\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("success"))
+                .andExpect(jsonPath("$.data.username").value("bob"));
+
+        verify(authService).register(any(RegisterRequest.class));
+    }
+
+    @Test
+    void registerWithTakenUsernameReturns409() throws Exception {
+        doThrow(new UsernameAlreadyExistsException("bob")).when(authService).register(any(RegisterRequest.class));
+
+        mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"bob\",\"password\":\"longenough\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value(MessageConst.USERNAME_ALREADY_EXISTS));
+    }
+
+    @Test
+    void registerWithShortPasswordReturns400() throws Exception {
+        mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"bob\",\"password\":\"short\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value(ValidationConst.PASSWORD_LENGTH));
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void registerWithInvalidUsernameReturns400() throws Exception {
+        mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"bob smith\",\"password\":\"longenough\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value(ValidationConst.USERNAME_PATTERN));
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void registerIgnoresRoleSentByClient() throws Exception {
+        mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"bob\",\"password\":\"longenough\",\"role\":\"ADMIN\"}"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void corsPreflightFromUiOriginIsAllowed() throws Exception {
+        mockMvc.perform(options("/api/tasks/getAllTasks")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "GET")
+                        .header("Access-Control-Request-Headers", "authorization"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
+    }
+
+    @Test
+    void corsPreflightFromUnknownOriginIsRejected() throws Exception {
+        mockMvc.perform(options("/auth/login")
+                        .header("Origin", "https://evil.example.com")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }
 
     @Test

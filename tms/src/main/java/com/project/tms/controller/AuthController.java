@@ -4,7 +4,9 @@ import com.project.tms.constant.MessageConst;
 import com.project.tms.constant.ResConst;
 import com.project.tms.enums.StatusEnum;
 import com.project.tms.handler.ResponseHandler;
+import com.project.tms.exception.UsernameAlreadyExistsException;
 import com.project.tms.request.AuthRequest;
+import com.project.tms.request.RegisterRequest;
 import com.project.tms.service.AuthService;
 import com.project.tms.util.JwtUtil;
 import jakarta.validation.Valid;
@@ -13,7 +15,6 @@ import org.apache.logging.log4j.Logger;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,12 +37,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<Object> login(@Valid @RequestBody AuthRequest authRequest, BindingResult bindingResult) {
-        if (bindingResult.hasErrors()) {
-            return ResponseHandler.responseError(StatusEnum.FAILED.code, StatusEnum.FAILED.status,
-                    bindingResult.getAllErrors().get(0).getDefaultMessage(), HttpStatus.BAD_REQUEST);
-        }
-
+    public ResponseEntity<Object> login(@Valid @RequestBody AuthRequest authRequest) {
         try {
             String token = authService.getToken(authRequest);
 
@@ -57,6 +53,30 @@ public class AuthController {
                     MessageConst.INVALID_CREDENTIALS, HttpStatus.UNAUTHORIZED);
         } catch (Exception e) {
             logger.error("Login error for user {}", authRequest.getUsername(), e);
+            return ResponseHandler.responseError(StatusEnum.FAILED.code, StatusEnum.FAILED.status,
+                    MessageConst.EXCEPTION_ENCOUNTERED, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<Object> register(@Valid @RequestBody RegisterRequest registerRequest) {
+        try {
+            authService.register(registerRequest);
+
+            HashMap<String, Object> response = new HashMap<>();
+            response.put(ResConst.USERNAME, registerRequest.getUsername());
+            response.put(ResConst.MESSAGE, MessageConst.REGISTER_SUCCESSFUL);
+            return ResponseHandler.responseSuccess(StatusEnum.SUCCESS.code, StatusEnum.SUCCESS.status, response,
+                    HttpStatus.CREATED);
+        } catch (UsernameAlreadyExistsException e) {
+            logger.info("Registration refused: username {} already exists", registerRequest.getUsername());
+            return ResponseHandler.responseError(StatusEnum.FAILED.code, StatusEnum.FAILED.status,
+                    MessageConst.USERNAME_ALREADY_EXISTS, HttpStatus.CONFLICT);
+        } catch (IllegalArgumentException e) {
+            return ResponseHandler.responseError(StatusEnum.FAILED.code, StatusEnum.FAILED.status,
+                    e.getMessage(), HttpStatus.BAD_REQUEST);
+        } catch (Exception e) {
+            logger.error("Registration error for user {}", registerRequest.getUsername(), e);
             return ResponseHandler.responseError(StatusEnum.FAILED.code, StatusEnum.FAILED.status,
                     MessageConst.EXCEPTION_ENCOUNTERED, HttpStatus.INTERNAL_SERVER_ERROR);
         }

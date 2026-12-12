@@ -17,6 +17,7 @@ public class ResConst {
     public static final String TOKEN = "token";
     public static final String TOKEN_TYPE = "tokenType";
     public static final String TOTAL_ITEMS = "totalItems";
+    public static final String USERNAME = "username";
     public static final String TOTAL_PAGE = "totalPages";
     public static final String PAGE_SIZE = "pageSize";
     public static final String IS_LAST_PAGE = "isLastPage";
